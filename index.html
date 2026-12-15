@@ -8,89 +8,195 @@
 </head>
 <body>
   <div class="dashboard">
-    <!-- 상단 바: 날짜, 시계, 테마 제어 -->
+    <!-- 상단 바: 시계 + AI 명령 바 + 테마/설정 -->
     <div class="top-bar">
       <div class="clock-box">
         <div id="date-display" class="date-text">날짜 확인 중...</div>
         <div id="time-display" class="time-text">00:00:00</div>
       </div>
-      <div class="theme-box">
-        <span id="auto-theme-badge" class="auto-badge">자동야간 ON</span>
+
+      <!-- AI 음성 및 텍스트 명령 영역 -->
+      <div class="ai-bar">
+        <div class="ai-input-row">
+          <button id="ai-voice-btn" class="btn btn-voice" type="button">🎤 음성명령</button>
+          <input id="ai-text-input" class="ai-input" type="text" placeholder="예: 50분 집중 시작, 메모에 우유 사기 추가" />
+          <button id="ai-send-btn" class="btn btn-primary" type="button">실행</button>
+        </div>
+        <div id="ai-status" class="ai-status">AI 대기 중 (우측 설정에서 Gemini API 키를 입력하세요)</div>
+      </div>
+
+      <div class="top-actions">
         <button id="theme-toggle" class="btn btn-outline" type="button">다크모드</button>
+        <button id="open-settings" class="btn btn-outline" type="button">⚙️ 설정</button>
       </div>
     </div>
 
-    <!-- 메인 위젯 영역 (Flexbox 3단 구성) -->
-    <div class="widget-row">
-      <!-- 1. 날씨 위젯 -->
-      <div class="card">
-        <div class="card-header">
-          <h2>실시간 날씨</h2>
-          <select id="city-select" class="select-box">
-            <option value="35.8714,128.6014">대구</option>
-            <option value="37.5665,126.9780">서울</option>
-            <option value="35.1796,129.0756">부산</option>
-            <option value="36.3504,127.3845">대전</option>
-            <option value="35.1595,126.8526">광주</option>
-            <option value="37.4563,126.7052">인천</option>
-          </select>
+    <!-- 메인 2x2 위젯 영역 -->
+    <div class="grid-container">
+      <!-- 상단 행 -->
+      <div class="widget-row">
+        <!-- 1. 실시간 날씨 -->
+        <div class="card">
+          <div class="card-header">
+            <h2>실시간 날씨</h2>
+            <select id="city-select" class="select-box">
+              <option value="35.8714,128.6014">대구</option>
+              <option value="37.5665,126.9780">서울</option>
+              <option value="35.1796,129.0756">부산</option>
+              <option value="36.3504,127.3845">대전</option>
+              <option value="35.1595,126.8526">광주</option>
+              <option value="37.4563,126.7052">인천</option>
+            </select>
+          </div>
+
+          <div class="weather-center">
+            <div class="weather-main">
+              <span id="weather-icon" class="weather-icon">⛅</span>
+              <span id="weather-temp" class="weather-temp">--°</span>
+              <span id="weather-desc" class="weather-desc">불러오는 중...</span>
+            </div>
+            <div class="weather-sub-box">
+              <div class="sub-col">
+                <span class="sub-label">최저 / 최고</span>
+                <span id="weather-minmax" class="sub-val">--° / --°</span>
+              </div>
+              <div class="sub-col">
+                <span class="sub-label">강수확률</span>
+                <span id="weather-rain" class="sub-val">--%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <span id="weather-updated" class="footer-text">대기 중</span>
+            <button id="weather-refresh" class="btn-small" type="button">갱신</button>
+          </div>
         </div>
 
-        <div class="weather-center">
-          <div class="weather-main">
-            <span id="weather-icon" class="weather-icon">⛅</span>
-            <span id="weather-temp" class="weather-temp">--°</span>
-          </div>
-          <div id="weather-desc" class="weather-desc">불러오는 중...</div>
-          <div class="weather-sub-box">
-            <div class="sub-col">
-              <span class="sub-label">최저 / 최고</span>
-              <span id="weather-minmax" class="sub-val">--° / --°</span>
-            </div>
-            <div class="sub-col">
-              <span class="sub-label">강수확률</span>
-              <span id="weather-rain" class="sub-val">--%</span>
+        <!-- 2. 자주 타는 버스 정류장 (2곳) -->
+        <div class="card">
+          <div class="card-header">
+            <h2>버스 도착 알림</h2>
+            <div>
+              <button id="bus-sample-btn" class="btn-small" type="button">샘플</button>
+              <button id="bus-refresh-btn" class="btn-small" type="button">새로고침</button>
             </div>
           </div>
-        </div>
 
-        <div class="card-footer">
-          <span id="weather-updated" class="footer-text">대기 중</span>
-          <button id="weather-refresh" class="btn-small" type="button">갱신</button>
+          <div class="bus-list-area">
+            <div class="bus-stop-box">
+              <div id="stop1-title" class="stop-name">정류장 1 (설정 필요)</div>
+              <div id="stop1-info" class="bus-arrivals">우측 상단 [설정]에서 정류장 ID를 등록하세요.</div>
+            </div>
+            <div class="bus-stop-box">
+              <div id="stop2-title" class="stop-name">정류장 2 (설정 필요)</div>
+              <div id="stop2-info" class="bus-arrivals">우측 상단 [설정]에서 정류장 ID를 등록하세요.</div>
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <span id="bus-updated" class="footer-text">자동 갱신: 1분 간격</span>
+            <span class="footer-text">국토교통부 API 연동</span>
+          </div>
         </div>
       </div>
 
-      <!-- 2. 뽀모도로 타이머 -->
-      <div class="card">
-        <div class="card-header">
-          <h2>집중 타이머</h2>
-          <span id="pomo-count" class="badge">완료 0회</span>
+      <!-- 하단 행 -->
+      <div class="widget-row">
+        <!-- 3. 뽀모도로 집중 타이머 -->
+        <div class="card">
+          <div class="card-header">
+            <h2>집중 타이머</h2>
+            <span id="pomo-count" class="badge">완료 0회</span>
+          </div>
+
+          <div class="mode-row">
+            <button class="mode-btn active" type="button" data-minutes="25" data-mode="focus">25분 집중</button>
+            <button class="mode-btn" type="button" data-minutes="50" data-mode="focus">50분 집중</button>
+            <button class="mode-btn" type="button" data-minutes="5" data-mode="break">5분 휴식</button>
+          </div>
+
+          <div class="pomo-center">
+            <div id="pomo-status" class="pomo-status">집중 준비</div>
+            <div id="pomo-timer" class="pomo-timer">25:00</div>
+          </div>
+
+          <div class="control-row">
+            <button id="pomo-start" class="btn btn-primary" type="button">시작</button>
+            <button id="pomo-reset" class="btn btn-outline" type="button">리셋</button>
+          </div>
         </div>
 
-        <div class="mode-row">
-          <button class="mode-btn active" type="button" data-minutes="25" data-mode="focus">25분 집중</button>
-          <button class="mode-btn" type="button" data-minutes="50" data-mode="focus">50분 집중</button>
-          <button class="mode-btn" type="button" data-minutes="5" data-mode="break">5분 휴식</button>
+        <!-- 4. 빠른 메모 -->
+        <div class="card">
+          <div class="card-header">
+            <h2>빠른 메모 (AI 연동)</h2>
+            <div>
+              <span id="memo-status" class="footer-text">자동 저장</span>
+              <button id="memo-clear" class="btn-small" type="button">비우기</button>
+            </div>
+          </div>
+          <textarea id="memo-input" class="memo-area" placeholder="직접 입력하거나 상단 AI 음성명령으로 '메모에 OO 적어줘'라고 말해보세요."></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설정 모달 창 (API 키 및 정류장 ID 저장) -->
+  <div id="settings-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>API 및 정류장 설정 (태블릿 내부 저장)</h2>
+        <button id="close-settings" class="btn-small" type="button">닫기</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label>1. Google Gemini API 키 (AI 음성·텍스트 제어용)</label>
+          <input id="cfg-gemini-key" class="form-input" type="password" placeholder="AIzaSy... 형태의 키 입력" />
         </div>
 
-        <div class="pomo-center">
-          <div id="pomo-status" class="pomo-status">집중 준비</div>
-          <div id="pomo-timer" class="pomo-timer">25:00</div>
+        <div class="form-group">
+          <label>2. 공공데이터포털 일반 인증키 (국토교통부_버스도착정보)</label>
+          <input id="cfg-bus-key" class="form-input" type="password" placeholder="Decoding 인증키 입력" />
         </div>
 
-        <div class="control-row">
-          <button id="pomo-start" class="btn btn-primary" type="button">시작</button>
-          <button id="pomo-reset" class="btn btn-outline" type="button">리셋</button>
+        <div class="form-row">
+          <div class="form-group half">
+            <label>도시코드 (대구:22, 서울:11, 부산:21, 대전:25)</label>
+            <input id="cfg-city-code" class="form-input" type="text" placeholder="예: 22" />
+          </div>
+          <div class="form-group half">
+            <label>관심 노선 필터 (선택, 쉼표 구분)</label>
+            <input id="cfg-bus-filter" class="form-input" type="text" placeholder="예: 302,급행1 (비우면 전체)" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group half">
+            <label>정류장 1 표시 이름</label>
+            <input id="cfg-stop1-name" class="form-input" type="text" placeholder="예: 집 앞 정류장" />
+          </div>
+          <div class="form-group half">
+            <label>정류장 1 노드ID (nodeId)</label>
+            <input id="cfg-stop1-id" class="form-input" type="text" placeholder="예: DGB7001001200" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group half">
+            <label>정류장 2 표시 이름</label>
+            <input id="cfg-stop2-name" class="form-input" type="text" placeholder="예: 학교 방면" />
+          </div>
+          <div class="form-group half">
+            <label>정류장 2 노드ID (nodeId)</label>
+            <input id="cfg-stop2-id" class="form-input" type="text" placeholder="예: DGB7001001201" />
+          </div>
         </div>
       </div>
 
-      <!-- 3. 로컬 자동 저장 메모 -->
-      <div class="card">
-        <div class="card-header">
-          <h2>빠른 메모</h2>
-          <span id="memo-status" class="footer-text">자동 저장</span>
-        </div>
-        <textarea id="memo-input" class="memo-area" placeholder="외출 전 챙길 물건이나 오늘의 할 일을 입력하세요."></textarea>
+      <div class="modal-footer">
+        <button id="save-settings" class="btn btn-primary" type="button">설정 저장 및 적용</button>
       </div>
     </div>
   </div>

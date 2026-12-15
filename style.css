@@ -19,7 +19,7 @@ body {
   -webkit-flex-direction: column;
   flex-direction: column;
   height: 100%;
-  padding: 16px;
+  padding: 14px;
 }
 
 /* 상단 바 */
@@ -33,45 +33,86 @@ body {
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 12px;
-  padding: 14px 20px;
-  margin-bottom: 16px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.clock-box {
+  min-width: 190px;
 }
 
 .date-text {
-  font-size: 16px;
+  font-size: 13px;
   color: #475569;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .time-text {
-  font-size: 42px;
+  font-size: 32px;
   font-weight: bold;
-  letter-spacing: 1px;
 }
 
-.theme-box {
+/* AI 명령 바 */
+.ai-bar {
+  -webkit-flex: 1;
+  flex: 1;
+  margin: 0 16px;
+}
+
+.ai-input-row {
   display: -webkit-flex;
   display: flex;
-  -webkit-align-items: center;
-  align-items: center;
+  margin-bottom: 4px;
 }
 
-.auto-badge {
-  font-size: 13px;
-  color: #2563eb;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
-  padding: 6px 10px;
+.btn-voice {
+  background-color: #ef4444;
+  color: #ffffff;
+  border-color: #ef4444;
+  margin-right: 6px;
+  white-space: nowrap;
+}
+
+.btn-voice.recording {
+  background-color: #b91c1c;
+  border-color: #fbbf24;
+}
+
+.ai-input {
+  -webkit-flex: 1;
+  flex: 1;
+  padding: 10px 12px;
+  font-size: 15px;
+  border: 1px solid #cbd5e1;
   border-radius: 8px;
-  margin-right: 10px;
+  background-color: #f8fafc;
+  color: #0f172a;
+  margin-right: 6px;
+}
+
+.ai-status {
+  font-size: 12px;
+  color: #2563eb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-actions {
+  display: -webkit-flex;
+  display: flex;
+}
+
+.top-actions .btn:first-child {
+  margin-right: 6px;
 }
 
 /* 버튼 공통 */
 .btn {
-  padding: 12px 18px;
-  font-size: 16px;
+  padding: 10px 14px;
+  font-size: 14px;
   font-weight: bold;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid #cbd5e1;
   cursor: pointer;
 }
@@ -88,20 +129,35 @@ body {
 }
 
 .btn-small {
-  padding: 6px 12px;
-  font-size: 13px;
+  padding: 5px 10px;
+  font-size: 12px;
   border-radius: 6px;
   background-color: #f8fafc;
   color: #0f172a;
   border: 1px solid #cbd5e1;
+  margin-left: 4px;
 }
 
-/* 메인 위젯 행 (Flexbox 3열) */
+/* 2x2 그리드 레이아웃 */
+.grid-container {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-flex: 1;
+  flex: 1;
+}
+
 .widget-row {
   display: -webkit-flex;
   display: flex;
   -webkit-flex: 1;
   flex: 1;
+  margin-bottom: 12px;
+}
+
+.widget-row:last-child {
+  margin-bottom: 0;
 }
 
 .card {
@@ -116,8 +172,8 @@ body {
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 12px;
-  padding: 18px;
-  margin-right: 16px;
+  padding: 14px 16px;
+  margin-right: 12px;
 }
 
 .card:last-child {
@@ -131,49 +187,47 @@ body {
   justify-content: space-between;
   -webkit-align-items: center;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .card-header h2 {
-  font-size: 18px;
+  font-size: 17px;
   color: #2563eb;
 }
 
 /* 날씨 위젯 */
 .select-box {
-  padding: 6px 8px;
-  font-size: 15px;
-  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 14px;
+  border-radius: 6px;
   background-color: #f8fafc;
   color: #0f172a;
   border: 1px solid #cbd5e1;
 }
 
-.weather-center {
-  text-align: center;
-}
-
 .weather-main {
-  margin: 8px 0;
+  text-align: center;
+  margin: 4px 0 8px 0;
 }
 
 .weather-icon {
-  font-size: 46px;
+  font-size: 36px;
   vertical-align: middle;
-  margin-right: 8px;
+  margin-right: 6px;
 }
 
 .weather-temp {
-  font-size: 48px;
+  font-size: 38px;
   font-weight: bold;
   vertical-align: middle;
+  margin-right: 10px;
 }
 
 .weather-desc {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: bold;
   color: #475569;
-  margin-bottom: 14px;
+  vertical-align: middle;
 }
 
 .weather-sub-box {
@@ -182,7 +236,7 @@ body {
   background-color: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  padding: 10px;
+  padding: 8px;
 }
 
 .sub-col {
@@ -193,14 +247,51 @@ body {
 
 .sub-label {
   display: block;
-  font-size: 13px;
+  font-size: 12px;
   color: #64748b;
-  margin-bottom: 4px;
 }
 
 .sub-val {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: bold;
+}
+
+/* 버스 도착 위젯 */
+.bus-list-area {
+  -webkit-flex: 1;
+  flex: 1;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-justify-content: space-around;
+  justify-content: space-around;
+}
+
+.bus-stop-box {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+
+.bus-stop-box:last-child {
+  margin-bottom: 0;
+}
+
+.stop-name {
+  font-size: 13px;
+  font-weight: bold;
+  color: #2563eb;
+  margin-bottom: 3px;
+}
+
+.bus-arrivals {
+  font-size: 14px;
+  font-weight: bold;
+  color: #0f172a;
+  line-height: 1.4;
 }
 
 .card-footer {
@@ -211,23 +302,23 @@ body {
   -webkit-align-items: center;
   align-items: center;
   border-top: 1px solid #e2e8f0;
-  padding-top: 10px;
-  margin-top: 10px;
+  padding-top: 6px;
+  margin-top: 6px;
 }
 
 .footer-text {
-  font-size: 13px;
+  font-size: 12px;
   color: #64748b;
 }
 
 /* 뽀모도로 위젯 */
 .badge {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: bold;
   background-color: #f8fafc;
   border: 1px solid #cbd5e1;
-  padding: 4px 10px;
-  border-radius: 12px;
+  padding: 3px 8px;
+  border-radius: 10px;
 }
 
 .mode-row {
@@ -238,13 +329,13 @@ body {
 .mode-btn {
   -webkit-flex: 1;
   flex: 1;
-  padding: 8px 4px;
+  padding: 6px 4px;
   font-size: 13px;
   font-weight: bold;
   background-color: #f8fafc;
   color: #475569;
   border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  border-radius: 6px;
   margin-right: 6px;
 }
 
@@ -260,17 +351,16 @@ body {
 
 .pomo-center {
   text-align: center;
-  margin: 14px 0;
+  margin: 6px 0;
 }
 
 .pomo-status {
-  font-size: 15px;
+  font-size: 13px;
   color: #475569;
-  margin-bottom: 6px;
 }
 
 .pomo-timer {
-  font-size: 54px;
+  font-size: 44px;
   font-weight: bold;
 }
 
@@ -300,14 +390,94 @@ body {
   border-radius: 8px;
   background-color: #f8fafc;
   color: #0f172a;
-  padding: 12px;
-  font-size: 16px;
-  line-height: 1.5;
+  padding: 10px;
+  font-size: 15px;
+  line-height: 1.4;
   font-family: inherit;
 }
 
+/* 설정 모달 */
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.65);
+  z-index: 999;
+  padding: 20px;
+}
+
+.modal-box {
+  max-width: 640px;
+  margin: 0 auto;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.modal-header {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  -webkit-align-items: center;
+  align-items: center;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.modal-header h2 {
+  font-size: 17px;
+  color: #0f172a;
+}
+
+.form-group {
+  margin-bottom: 10px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: bold;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.form-input {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.form-row {
+  display: -webkit-flex;
+  display: flex;
+}
+
+.form-group.half {
+  -webkit-flex: 1;
+  flex: 1;
+  margin-right: 10px;
+}
+
+.form-group.half:last-child {
+  margin-right: 0;
+}
+
+.modal-footer {
+  text-align: right;
+  margin-top: 12px;
+}
+
 /* ==========================================
-   다크모드 (구형 브라우저 호환 명시적 스타일)
+   다크모드
    ========================================== */
 body.dark {
   background-color: #090d16;
@@ -315,7 +485,8 @@ body.dark {
 }
 
 body.dark .top-bar,
-body.dark .card {
+body.dark .card,
+body.dark .modal-box {
   background-color: #151e2e;
   border-color: #2a374d;
 }
@@ -324,18 +495,16 @@ body.dark .date-text,
 body.dark .weather-desc,
 body.dark .sub-label,
 body.dark .footer-text,
-body.dark .pomo-status {
+body.dark .pomo-status,
+body.dark .form-group label {
   color: #94a3b8;
 }
 
-body.dark .card-header h2 {
+body.dark .card-header h2,
+body.dark .stop-name,
+body.dark .ai-status,
+body.dark .modal-header h2 {
   color: #38bdf8;
-}
-
-body.dark .auto-badge {
-  background-color: #0f172a;
-  color: #38bdf8;
-  border-color: #1e3a5f;
 }
 
 body.dark .btn-outline,
@@ -344,14 +513,22 @@ body.dark .select-box,
 body.dark .badge,
 body.dark .mode-btn,
 body.dark .weather-sub-box,
-body.dark .memo-area {
+body.dark .bus-stop-box,
+body.dark .memo-area,
+body.dark .ai-input,
+body.dark .form-input {
   background-color: #0f172a;
   color: #f8fafc;
   border-color: #2a374d;
 }
 
-body.dark .card-footer {
-  border-top-color: #2a374d;
+body.dark .bus-arrivals {
+  color: #f8fafc;
+}
+
+body.dark .card-footer,
+body.dark .modal-header {
+  border-color: #2a374d;
 }
 
 body.dark .btn-primary,
@@ -359,22 +536,4 @@ body.dark .mode-btn.active {
   background-color: #38bdf8;
   color: #090d16;
   border-color: #38bdf8;
-}
-
-/* 세로 화면 대응 */
-@media (max-width: 780px) {
-  body {
-    height: auto;
-  }
-  .widget-row {
-    -webkit-flex-direction: column;
-    flex-direction: column;
-  }
-  .card {
-    margin-right: 0;
-    margin-bottom: 16px;
-  }
-  .memo-area {
-    min-height: 160px;
-  }
 }

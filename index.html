@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Home Hub Lite</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="dashboard">
+    <!-- 상단 바: 날짜, 시계, 테마 제어 -->
+    <div class="top-bar">
+      <div class="clock-box">
+        <div id="date-display" class="date-text">날짜 확인 중...</div>
+        <div id="time-display" class="time-text">00:00:00</div>
+      </div>
+      <div class="theme-box">
+        <span id="auto-theme-badge" class="auto-badge">자동야간 ON</span>
+        <button id="theme-toggle" class="btn btn-outline" type="button">다크모드</button>
+      </div>
+    </div>
+
+    <!-- 메인 위젯 영역 (Flexbox 3단 구성) -->
+    <div class="widget-row">
+      <!-- 1. 날씨 위젯 -->
+      <div class="card">
+        <div class="card-header">
+          <h2>실시간 날씨</h2>
+          <select id="city-select" class="select-box">
+            <option value="35.8714,128.6014">대구</option>
+            <option value="37.5665,126.9780">서울</option>
+            <option value="35.1796,129.0756">부산</option>
+            <option value="36.3504,127.3845">대전</option>
+            <option value="35.1595,126.8526">광주</option>
+            <option value="37.4563,126.7052">인천</option>
+          </select>
+        </div>
+
+        <div class="weather-center">
+          <div class="weather-main">
+            <span id="weather-icon" class="weather-icon">⛅</span>
+            <span id="weather-temp" class="weather-temp">--°</span>
+          </div>
+          <div id="weather-desc" class="weather-desc">불러오는 중...</div>
+          <div class="weather-sub-box">
+            <div class="sub-col">
+              <span class="sub-label">최저 / 최고</span>
+              <span id="weather-minmax" class="sub-val">--° / --°</span>
+            </div>
+            <div class="sub-col">
+              <span class="sub-label">강수확률</span>
+              <span id="weather-rain" class="sub-val">--%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span id="weather-updated" class="footer-text">대기 중</span>
+          <button id="weather-refresh" class="btn-small" type="button">갱신</button>
+        </div>
+      </div>
+
+      <!-- 2. 뽀모도로 타이머 -->
+      <div class="card">
+        <div class="card-header">
+          <h2>집중 타이머</h2>
+          <span id="pomo-count" class="badge">완료 0회</span>
+        </div>
+
+        <div class="mode-row">
+          <button class="mode-btn active" type="button" data-minutes="25" data-mode="focus">25분 집중</button>
+          <button class="mode-btn" type="button" data-minutes="50" data-mode="focus">50분 집중</button>
+          <button class="mode-btn" type="button" data-minutes="5" data-mode="break">5분 휴식</button>
+        </div>
+
+        <div class="pomo-center">
+          <div id="pomo-status" class="pomo-status">집중 준비</div>
+          <div id="pomo-timer" class="pomo-timer">25:00</div>
+        </div>
+
+        <div class="control-row">
+          <button id="pomo-start" class="btn btn-primary" type="button">시작</button>
+          <button id="pomo-reset" class="btn btn-outline" type="button">리셋</button>
+        </div>
+      </div>
+
+      <!-- 3. 로컬 자동 저장 메모 -->
+      <div class="card">
+        <div class="card-header">
+          <h2>빠른 메모</h2>
+          <span id="memo-status" class="footer-text">자동 저장</span>
+        </div>
+        <textarea id="memo-input" class="memo-area" placeholder="외출 전 챙길 물건이나 오늘의 할 일을 입력하세요."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

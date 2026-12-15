@@ -1,0 +1,380 @@
+* {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: "Malgun Gothic", "맑은 고딕", sans-serif;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  height: 100vh;
+}
+
+.dashboard {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  height: 100%;
+  padding: 16px;
+}
+
+/* 상단 바 */
+.top-bar {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  -webkit-align-items: center;
+  align-items: center;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 14px 20px;
+  margin-bottom: 16px;
+}
+
+.date-text {
+  font-size: 16px;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.time-text {
+  font-size: 42px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.theme-box {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+}
+
+.auto-badge {
+  font-size: 13px;
+  color: #2563eb;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 6px 10px;
+  border-radius: 8px;
+  margin-right: 10px;
+}
+
+/* 버튼 공통 */
+.btn {
+  padding: 12px 18px;
+  font-size: 16px;
+  font-weight: bold;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background-color: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.btn-outline {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.btn-small {
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 6px;
+  background-color: #f8fafc;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+
+/* 메인 위젯 행 (Flexbox 3열) */
+.widget-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex: 1;
+  flex: 1;
+}
+
+.card {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  -webkit-flex: 1;
+  flex: 1;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 18px;
+  margin-right: 16px;
+}
+
+.card:last-child {
+  margin-right: 0;
+}
+
+.card-header {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  -webkit-align-items: center;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.card-header h2 {
+  font-size: 18px;
+  color: #2563eb;
+}
+
+/* 날씨 위젯 */
+.select-box {
+  padding: 6px 8px;
+  font-size: 15px;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+
+.weather-center {
+  text-align: center;
+}
+
+.weather-main {
+  margin: 8px 0;
+}
+
+.weather-icon {
+  font-size: 46px;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+.weather-temp {
+  font-size: 48px;
+  font-weight: bold;
+  vertical-align: middle;
+}
+
+.weather-desc {
+  font-size: 17px;
+  font-weight: bold;
+  color: #475569;
+  margin-bottom: 14px;
+}
+
+.weather-sub-box {
+  display: -webkit-flex;
+  display: flex;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.sub-col {
+  -webkit-flex: 1;
+  flex: 1;
+  text-align: center;
+}
+
+.sub-label {
+  display: block;
+  font-size: 13px;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+
+.sub-val {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.card-footer {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  -webkit-align-items: center;
+  align-items: center;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 10px;
+  margin-top: 10px;
+}
+
+.footer-text {
+  font-size: 13px;
+  color: #64748b;
+}
+
+/* 뽀모도로 위젯 */
+.badge {
+  font-size: 13px;
+  font-weight: bold;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+
+.mode-row {
+  display: -webkit-flex;
+  display: flex;
+}
+
+.mode-btn {
+  -webkit-flex: 1;
+  flex: 1;
+  padding: 8px 4px;
+  font-size: 13px;
+  font-weight: bold;
+  background-color: #f8fafc;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  margin-right: 6px;
+}
+
+.mode-btn:last-child {
+  margin-right: 0;
+}
+
+.mode-btn.active {
+  background-color: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.pomo-center {
+  text-align: center;
+  margin: 14px 0;
+}
+
+.pomo-status {
+  font-size: 15px;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+.pomo-timer {
+  font-size: 54px;
+  font-weight: bold;
+}
+
+.control-row {
+  display: -webkit-flex;
+  display: flex;
+}
+
+.control-row .btn-primary {
+  -webkit-flex: 2;
+  flex: 2;
+  margin-right: 8px;
+}
+
+.control-row .btn-outline {
+  -webkit-flex: 1;
+  flex: 1;
+}
+
+/* 메모 위젯 */
+.memo-area {
+  width: 100%;
+  -webkit-flex: 1;
+  flex: 1;
+  resize: none;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  color: #0f172a;
+  padding: 12px;
+  font-size: 16px;
+  line-height: 1.5;
+  font-family: inherit;
+}
+
+/* ==========================================
+   다크모드 (구형 브라우저 호환 명시적 스타일)
+   ========================================== */
+body.dark {
+  background-color: #090d16;
+  color: #f8fafc;
+}
+
+body.dark .top-bar,
+body.dark .card {
+  background-color: #151e2e;
+  border-color: #2a374d;
+}
+
+body.dark .date-text,
+body.dark .weather-desc,
+body.dark .sub-label,
+body.dark .footer-text,
+body.dark .pomo-status {
+  color: #94a3b8;
+}
+
+body.dark .card-header h2 {
+  color: #38bdf8;
+}
+
+body.dark .auto-badge {
+  background-color: #0f172a;
+  color: #38bdf8;
+  border-color: #1e3a5f;
+}
+
+body.dark .btn-outline,
+body.dark .btn-small,
+body.dark .select-box,
+body.dark .badge,
+body.dark .mode-btn,
+body.dark .weather-sub-box,
+body.dark .memo-area {
+  background-color: #0f172a;
+  color: #f8fafc;
+  border-color: #2a374d;
+}
+
+body.dark .card-footer {
+  border-top-color: #2a374d;
+}
+
+body.dark .btn-primary,
+body.dark .mode-btn.active {
+  background-color: #38bdf8;
+  color: #090d16;
+  border-color: #38bdf8;
+}
+
+/* 세로 화면 대응 */
+@media (max-width: 780px) {
+  body {
+    height: auto;
+  }
+  .widget-row {
+    -webkit-flex-direction: column;
+    flex-direction: column;
+  }
+  .card {
+    margin-right: 0;
+    margin-bottom: 16px;
+  }
+  .memo-area {
+    min-height: 160px;
+  }
+}

@@ -373,7 +373,7 @@ refreshAllBuses();
 setInterval(refreshAllBuses, 60 * 1000);
 
 // ==========================================
-// 6. Gemini AI 음성 및 텍스트 명령 제어 (모델 자동 탐색 포함)
+// 6. Gemini AI 음성 및 텍스트 명령 제어 (400/404 오류 보완)
 // ==========================================
 var aiStatus = document.getElementById('ai-status');
 var aiTextInput = document.getElementById('ai-text-input');
@@ -435,16 +435,28 @@ function resolveActiveModel(apiKey, callback) {
           for (var i = 0; i < models.length; i++) {
             var mName = models[i].name || '';
             var methods = models[i].supportedGenerationMethods || [];
-            if (mName.indexOf('flash') !== -1 && methods.indexOf('generateContent') !== -1) {
+            if (
+              mName.indexOf('flash') !== -1 &&
+              mName.indexOf('image') === -1 &&
+              mName.indexOf('tts') === -1 &&
+              mName.indexOf('audio') === -1 &&
+              mName.indexOf('embedding') === -1 &&
+              methods.indexOf('generateContent') !== -1
+            ) {
               chosen = mName;
               break;
             }
           }
           if (!chosen && models.length > 0) {
             for (var j = 0; j < models.length; j++) {
-              var mMethods = models[j].supportedGenerationMethods || [];
-              if (mMethods.indexOf('generateContent') !== -1) {
-                chosen = models[j].name;
+              var jName = models[j].name || '';
+              var jMethods = models[j].supportedGenerationMethods || [];
+              if (
+                jName.indexOf('image') === -1 &&
+                jName.indexOf('tts') === -1 &&
+                jMethods.indexOf('generateContent') !== -1
+              ) {
+                chosen = jName;
                 break;
               }
             }
@@ -453,13 +465,13 @@ function resolveActiveModel(apiKey, callback) {
             cachedGeminiModel = chosen;
             callback(chosen);
           } else {
-            aiStatus.textContent = '사용 가능한 Gemini 모델을 찾지 못했습니다.';
+            aiStatus.textContent = '사용 가능한 일반 Gemini 모델을 찾지 못했습니다.';
           }
         } catch (e) {
           aiStatus.textContent = '모델 목록 해석 실패';
         }
       } else {
-        aiStatus.textContent = '모델 조회 실패 (코드 ' + xhr.status + '): API 키를 확인하세요.';
+        aiStatus.textContent = '모델 조회 실패 (코드 ' + xhr.status + '): API 키를 다시 확인하세요.';
       }
     }
   };
@@ -481,9 +493,10 @@ function sendToGemini(textPrompt, audioBase64, audioMimeType) {
       parts.push({ text: '사용자 명령: ' + textPrompt });
     }
     if (audioBase64) {
+      var cleanMime = (audioMimeType || 'audio/webm').split(';')[0];
       parts.push({
         inline_data: {
-          mime_type: audioMimeType || 'audio/webm',
+          mime_type: cleanMime,
           data: audioBase64
         }
       });
@@ -493,7 +506,6 @@ function sendToGemini(textPrompt, audioBase64, audioMimeType) {
     var payload = {
       contents: [{ parts: parts }],
       generationConfig: {
-        responseMimeType: 'application/json',
         temperature: 0.1
       }
     };
@@ -509,6 +521,7 @@ function sendToGemini(textPrompt, audioBase64, audioMimeType) {
           try {
             var res = JSON.parse(xhr.responseText);
             var rawText = res.candidates[0].content.parts[0].text;
+            rawText = rawText.replace(/```json/g, '').replace(/```/g, '').replace(/^\s+|\s+$/g, '');
             var cmdObj = JSON.parse(rawText);
             executeAiCommand(cmdObj);
           } catch (e) {
@@ -516,7 +529,14 @@ function sendToGemini(textPrompt, audioBase64, audioMimeType) {
           }
         } else {
           cachedGeminiModel = '';
-          aiStatus.textContent = 'Gemini API 오류 (코드 ' + xhr.status + '): 모델(' + modelName + ') 호출 실패';
+          var errMsg = '';
+          try {
+            var errObj = JSON.parse(xhr.responseText);
+            if (errObj.error && errObj.error.message) {
+              errMsg = ' / ' + errObj.error.message;
+            }
+          } catch (e) {}
+          aiStatus.textContent = 'Gemini API 오류 (코드 ' + xhr.status + '): ' + modelName + errMsg;
         }
       }
     };

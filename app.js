@@ -288,7 +288,6 @@ function fetchSingleStop(stopIndex, stopName, nodeId) {
 
   infoEl.textContent = '도착 정보 조회 중...';
 
-  // 공공데이터포털 국토교통부 버스도착정보 API (HTTPS)
   var encodedKey = apiKey.indexOf('%') !== -1 ? apiKey : encodeURIComponent(apiKey);
   var url = 'https://apis.data.go.kr/1613000/ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList' +
             '?serviceKey=' + encodedKey +
@@ -314,7 +313,6 @@ function fetchSingleStop(stopIndex, stopName, nodeId) {
             items = [items];
           }
 
-          // 도착 남은 시간(arrtime 초) 오름차순 정렬
           items.sort(function (a, b) {
             return parseInt(a.arrtime, 10) - parseInt(b.arrtime, 10);
           });
@@ -375,11 +373,12 @@ refreshAllBuses();
 setInterval(refreshAllBuses, 60 * 1000);
 
 // ==========================================
-// 6. Gemini AI 음성 및 텍스트 명령 제어
+// 6. Gemini AI 음성 및 텍스트 명령 제어 (모델 자동 탐색 포함)
 // ==========================================
 var aiStatus = document.getElementById('ai-status');
 var aiTextInput = document.getElementById('ai-text-input');
 var aiVoiceBtn = document.getElementById('ai-voice-btn');
+var cachedGeminiModel = '';
 
 var SYSTEM_INSTRUCTION =
   '너는 홈 대시보드 제어 AI다. 사용자의 요청을 분석해 반드시 아래 JSON 형식으로만 응답하라. 다른 설명은 쓰지 마라.\n' +
@@ -417,6 +416,56 @@ function executeAiCommand(cmdObj) {
   aiStatus.textContent = 'AI 실행 완료: ' + (cmdObj.reply || '명령을 처리했습니다.');
 }
 
+function resolveActiveModel(apiKey, callback) {
+  if (cachedGeminiModel) {
+    callback(cachedGeminiModel);
+    return;
+  }
+
+  var listUrl = 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey);
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', listUrl, true);
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState === 4) {
+      if (xhr.status === 200) {
+        try {
+          var data = JSON.parse(xhr.responseText);
+          var models = data.models || [];
+          var chosen = '';
+          for (var i = 0; i < models.length; i++) {
+            var mName = models[i].name || '';
+            var methods = models[i].supportedGenerationMethods || [];
+            if (mName.indexOf('flash') !== -1 && methods.indexOf('generateContent') !== -1) {
+              chosen = mName;
+              break;
+            }
+          }
+          if (!chosen && models.length > 0) {
+            for (var j = 0; j < models.length; j++) {
+              var mMethods = models[j].supportedGenerationMethods || [];
+              if (mMethods.indexOf('generateContent') !== -1) {
+                chosen = models[j].name;
+                break;
+              }
+            }
+          }
+          if (chosen) {
+            cachedGeminiModel = chosen;
+            callback(chosen);
+          } else {
+            aiStatus.textContent = '사용 가능한 Gemini 모델을 찾지 못했습니다.';
+          }
+        } catch (e) {
+          aiStatus.textContent = '모델 목록 해석 실패';
+        }
+      } else {
+        aiStatus.textContent = '모델 조회 실패 (코드 ' + xhr.status + '): API 키를 확인하세요.';
+      }
+    }
+  };
+  xhr.send();
+}
+
 function sendToGemini(textPrompt, audioBase64, audioMimeType) {
   var apiKey = getStorage('cfgGeminiKey', '');
   if (!apiKey) {
@@ -424,52 +473,55 @@ function sendToGemini(textPrompt, audioBase64, audioMimeType) {
     return;
   }
 
-  aiStatus.textContent = 'Gemini AI가 명령을 분석 중입니다...';
+  aiStatus.textContent = 'Gemini AI 모델 연결 및 명령 분석 중...';
 
-  var parts = [{ text: SYSTEM_INSTRUCTION }];
-  if (textPrompt) {
-    parts.push({ text: '사용자 명령: ' + textPrompt });
-  }
-  if (audioBase64) {
-    parts.push({
-      inline_data: {
-        mime_type: audioMimeType || 'audio/webm',
-        data: audioBase64
-      }
-    });
-    parts.push({ text: '위 음성 명령을 듣고 JSON으로 응답하라.' });
-  }
-
-  var payload = {
-    contents: [{ parts: parts }],
-    generationConfig: {
-      responseMimeType: 'application/json',
-      temperature: 0.1
+  resolveActiveModel(apiKey, function (modelName) {
+    var parts = [{ text: SYSTEM_INSTRUCTION }];
+    if (textPrompt) {
+      parts.push({ text: '사용자 명령: ' + textPrompt });
     }
-  };
-
-  var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
-  var xhr = new XMLHttpRequest();
-  xhr.open('POST', url, true);
-  xhr.setRequestHeader('Content-Type', 'application/json');
-
-  xhr.onreadystatechange = function () {
-    if (xhr.readyState === 4) {
-      if (xhr.status === 200) {
-        try {
-          var res = JSON.parse(xhr.responseText);
-          var rawText = res.candidates[0].content.parts[0].text;
-          var cmdObj = JSON.parse(rawText);
-          executeAiCommand(cmdObj);
-        } catch (e) {
-          aiStatus.textContent = 'AI 응답 해석 실패: 다시 시도해 주세요.';
+    if (audioBase64) {
+      parts.push({
+        inline_data: {
+          mime_type: audioMimeType || 'audio/webm',
+          data: audioBase64
         }
-      } else {
-        aiStatus.textContent = 'Gemini API 오류 (코드 ' + xhr.status + '): API 키를 확인하세요.';
-      }
+      });
+      parts.push({ text: '위 음성 명령을 듣고 JSON으로 응답하라.' });
     }
-  };
-  xhr.send(JSON.stringify(payload));
+
+    var payload = {
+      contents: [{ parts: parts }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.1
+      }
+    };
+
+    var url = 'https://generativelanguage.googleapis.com/v1beta/' + modelName + ':generateContent?key=' + encodeURIComponent(apiKey);
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState === 4) {
+        if (xhr.status === 200) {
+          try {
+            var res = JSON.parse(xhr.responseText);
+            var rawText = res.candidates[0].content.parts[0].text;
+            var cmdObj = JSON.parse(rawText);
+            executeAiCommand(cmdObj);
+          } catch (e) {
+            aiStatus.textContent = 'AI 응답 해석 실패: 다시 시도해 주세요.';
+          }
+        } else {
+          cachedGeminiModel = '';
+          aiStatus.textContent = 'Gemini API 오류 (코드 ' + xhr.status + '): 모델(' + modelName + ') 호출 실패';
+        }
+      }
+    };
+    xhr.send(JSON.stringify(payload));
+  });
 }
 
 document.getElementById('ai-send-btn').onclick = function () {
@@ -572,6 +624,7 @@ document.getElementById('save-settings').onclick = function () {
   setStorage('cfgStop2Name', document.getElementById('cfg-stop2-name').value.replace(/^\s+|\s+$/g, ''));
   setStorage('cfgStop2Id', document.getElementById('cfg-stop2-id').value.replace(/^\s+|\s+$/g, ''));
 
+  cachedGeminiModel = '';
   settingsModal.style.display = 'none';
   aiStatus.textContent = '설정이 저장되었습니다.';
   refreshAllBuses();

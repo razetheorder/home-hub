@@ -1,3 +1,7 @@
+window.onerror = function (msg, url, line) {
+  alert('오류(' + line + '줄): ' + msg);
+};
+
 function padZero(num) {
   return num < 10 ? '0' + num : String(num);
 }

@@ -685,19 +685,21 @@ function startCommandRecording(autoSilenceStop, onComplete) {
     });
 }
 
-aiVoiceBtn.onclick = function () {
-  if (isRecording && mediaRecorder) {
-    mediaRecorder.stop();
-    return;
-  }
-  if (wakeEnabled && wakeListening) {
-    pauseWakeForCommand(function () {
-      startCommandRecording(false, resumeWakeAfterCommand);
-    });
-  } else {
-    startCommandRecording(false, null);
-  }
-};
+if (aiVoiceBtn) {
+  aiVoiceBtn.onclick = function () {
+    if (isRecording && mediaRecorder) {
+      mediaRecorder.stop();
+      return;
+    }
+    if (wakeEnabled && wakeListening) {
+      pauseWakeForCommand(function () {
+        startCommandRecording(false, resumeWakeAfterCommand);
+      });
+    } else {
+      startCommandRecording(false, null);
+    }
+  };
+}
 
 // ==========================================
 // 7. '디오(DO)' 호출어 핸즈프리 대기 (TF.js CPU 전용)

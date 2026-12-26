@@ -881,10 +881,10 @@ document.getElementById('save-settings').onclick = function () {
   setStorage('cfgBusKey', document.getElementById('cfg-bus-key').value.replace(/^\s+|\s+$/g, ''));
   setStorage('cfgCityCode', document.getElementById('cfg-city-code').value.replace(/^\s+|\s+$/g, ''));
   setStorage('cfgBusFilter', document.getElementById('cfg-bus-filter').value.replace(/^\s+|\s+$/g, ''));
-  setStorage('cfgStop1Name', document.getElementById('cfgStop1Name').value.replace(/^\s+|\s+$/g, ''));
-  setStorage('cfgStop1Id', document.getElementById('cfgStop1Id').value.replace(/^\s+|\s+$/g, ''));
-  setStorage('cfgStop2Name', document.getElementById('cfgStop2Name').value.replace(/^\s+|\s+$/g, ''));
-  setStorage('cfgStop2Id', document.getElementById('cfgStop2Id').value.replace(/^\s+|\s+$/g, ''));
+  setStorage('cfgStop1Name', document.getElementById('cfg-stop1-name').value.replace(/^\s+|\s+$/g, ''));
+  setStorage('cfgStop1Id', document.getElementById('cfg-stop1-id').value.replace(/^\s+|\s+$/g, ''));
+  setStorage('cfgStop2Name', document.getElementById('cfg-stop2-name').value.replace(/^\s+|\s+$/g, ''));
+  setStorage('cfgStop2Id', document.getElementById('cfg-stop2-id').value.replace(/^\s+|\s+$/g, ''));
 
   cachedGeminiModel = '';
   settingsModal.style.display = 'none';

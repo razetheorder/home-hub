@@ -17,6 +17,28 @@ function setStorage(key, val) {
   } catch (e) {}
 }
 
+// 짧은 비프음 유틸 (타이머 종료 & 디오 호출 확인용)
+function playTone(freq, durationMs) {
+  try {
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    var ctx = new AudioCtx();
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq || 880;
+    gain.gain.value = 0.2;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(0);
+    setTimeout(function () {
+      try {
+        osc.stop(0);
+        ctx.close();
+      } catch (e) {}
+    }, durationMs || 180);
+  } catch (e) {}
+}
+
 // ==========================================
 // 1. 시계 & 일주기 자동 다크모드
 // ==========================================
@@ -152,25 +174,6 @@ function updatePomoDisplay() {
   timerDisplay.textContent = padZero(mins) + ':' + padZero(secs);
 }
 
-function playBeep() {
-  try {
-    var AudioCtx = window.AudioContext || window.webkitAudioContext;
-    var ctx = new AudioCtx();
-    var osc = ctx.createOscillator();
-    var gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = 880;
-    gain.gain.value = 0.2;
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(0);
-    setTimeout(function () {
-      osc.stop(0);
-      ctx.close();
-    }, 400);
-  } catch (e) {}
-}
-
 function stopTimer() {
   if (pomoInterval !== null) {
     clearInterval(pomoInterval);
@@ -198,7 +201,7 @@ function startTimerWithMinutes(mins, mode) {
       updatePomoDisplay();
     } else {
       stopTimer();
-      playBeep();
+      playTone(880, 400);
       if (currentMode === 'focus') {
         completedSessions++;
         setStorage('homeHubPomoCount', completedSessions);
@@ -373,11 +376,12 @@ refreshAllBuses();
 setInterval(refreshAllBuses, 60 * 1000);
 
 // ==========================================
-// 6. Gemini AI 음성 및 텍스트 명령 제어 (400/404 오류 보완)
+// 6. Gemini AI 음성 및 텍스트 명령 제어
 // ==========================================
 var aiStatus = document.getElementById('ai-status');
 var aiTextInput = document.getElementById('ai-text-input');
 var aiVoiceBtn = document.getElementById('ai-voice-btn');
+var aiWakeBtn = document.getElementById('ai-wake-btn');
 var cachedGeminiModel = '';
 
 var SYSTEM_INSTRUCTION =
@@ -416,7 +420,7 @@ function executeAiCommand(cmdObj) {
   aiStatus.textContent = 'AI 실행 완료: ' + (cmdObj.reply || '명령을 처리했습니다.');
 }
 
-function resolveActiveModel(apiKey, callback) {
+function resolveActiveModel(apiKey, callback, onDone) {
   if (cachedGeminiModel) {
     callback(cachedGeminiModel);
     return;
@@ -466,22 +470,26 @@ function resolveActiveModel(apiKey, callback) {
             callback(chosen);
           } else {
             aiStatus.textContent = '사용 가능한 일반 Gemini 모델을 찾지 못했습니다.';
+            if (onDone) onDone();
           }
         } catch (e) {
           aiStatus.textContent = '모델 목록 해석 실패';
+          if (onDone) onDone();
         }
       } else {
         aiStatus.textContent = '모델 조회 실패 (코드 ' + xhr.status + '): API 키를 다시 확인하세요.';
+        if (onDone) onDone();
       }
     }
   };
   xhr.send();
 }
 
-function sendToGemini(textPrompt, audioBase64, audioMimeType) {
+function sendToGemini(textPrompt, audioBase64, audioMimeType, onDone) {
   var apiKey = getStorage('cfgGeminiKey', '');
   if (!apiKey) {
     aiStatus.textContent = '오류: 우측 상단 [설정]에서 Gemini API 키를 먼저 입력하세요.';
+    if (onDone) onDone();
     return;
   }
 
@@ -538,17 +546,18 @@ function sendToGemini(textPrompt, audioBase64, audioMimeType) {
           } catch (e) {}
           aiStatus.textContent = 'Gemini API 오류 (코드 ' + xhr.status + '): ' + modelName + errMsg;
         }
+        if (onDone) onDone();
       }
     };
     xhr.send(JSON.stringify(payload));
-  });
+  }, onDone);
 }
 
 document.getElementById('ai-send-btn').onclick = function () {
   var txt = aiTextInput.value.replace(/^\s+|\s+$/g, '');
   if (!txt) return;
   aiTextInput.value = '';
-  sendToGemini(txt, null, null);
+  sendToGemini(txt, null, null, null);
 };
 
 aiTextInput.onkeydown = function (e) {
@@ -557,22 +566,33 @@ aiTextInput.onkeydown = function (e) {
   }
 };
 
-// 음성 녹음 제어 (Push-to-Talk)
+// 수동 음성 녹음 제어 (Push-to-Talk)
 var mediaRecorder = null;
 var audioChunks = [];
 var isRecording = false;
+var silenceCheckTimer = null;
+var maxRecordTimer = null;
+var silenceAudioCtx = null;
 
-aiVoiceBtn.onclick = function () {
-  if (isRecording && mediaRecorder) {
-    mediaRecorder.stop();
-    isRecording = false;
-    aiVoiceBtn.className = 'btn btn-voice';
-    aiVoiceBtn.textContent = '🎤 음성명령';
-    return;
+function clearRecordTimers() {
+  if (silenceCheckTimer) {
+    clearInterval(silenceCheckTimer);
+    silenceCheckTimer = null;
   }
+  if (maxRecordTimer) {
+    clearTimeout(maxRecordTimer);
+    maxRecordTimer = null;
+  }
+  if (silenceAudioCtx) {
+    try { silenceAudioCtx.close(); } catch (e) {}
+    silenceAudioCtx = null;
+  }
+}
 
+function startCommandRecording(autoSilenceStop, onComplete) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    aiStatus.textContent = '이 브라우저는 직접 녹음을 지원하지 않습니다. 오른쪽 입력창의 키보드 마이크를 이용하세요.';
+    aiStatus.textContent = '이 브라우저는 직접 녹음을 지원하지 않습니다.';
+    if (onComplete) onComplete();
     return;
   }
 
@@ -588,16 +608,21 @@ aiVoiceBtn.onclick = function () {
       };
 
       mediaRecorder.onstop = function () {
+        clearRecordTimers();
         var tracks = stream.getTracks();
         for (var i = 0; i < tracks.length; i++) {
           tracks[i].stop();
         }
+        isRecording = false;
+        aiVoiceBtn.className = 'btn btn-voice';
+        aiVoiceBtn.textContent = '🎤 음성명령';
+
         var mimeType = mediaRecorder.mimeType || 'audio/webm';
         var audioBlob = new Blob(audioChunks, { type: mimeType });
         var reader = new FileReader();
         reader.onloadend = function () {
           var base64Data = reader.result.split(',')[1];
-          sendToGemini(null, base64Data, mimeType);
+          sendToGemini(null, base64Data, mimeType, onComplete);
         };
         reader.readAsDataURL(audioBlob);
       };
@@ -606,15 +631,232 @@ aiVoiceBtn.onclick = function () {
       isRecording = true;
       aiVoiceBtn.className = 'btn btn-voice recording';
       aiVoiceBtn.textContent = '⏹️ 말하기 완료';
-      aiStatus.textContent = '듣고 있습니다... 말씀 후 [말하기 완료]를 누르세요.';
+
+      if (autoSilenceStop) {
+        aiStatus.textContent = '디오 호출됨! 명령을 말씀하세요... (조용해지면 자동 전송)';
+        var startTime = new Date().getTime();
+        var lastSoundTime = startTime;
+
+        try {
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          silenceAudioCtx = new AudioCtx();
+          var src = silenceAudioCtx.createMediaStreamSource(stream);
+          var analyser = silenceAudioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          src.connect(analyser);
+          var dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+          silenceCheckTimer = setInterval(function () {
+            if (!isRecording || !mediaRecorder) return;
+            analyser.getByteFrequencyData(dataArray);
+            var sum = 0;
+            for (var b = 0; b < dataArray.length; b++) {
+              sum += dataArray[b];
+            }
+            var avg = sum / dataArray.length;
+            var now = new Date().getTime();
+            if (avg > 12) {
+              lastSoundTime = now;
+            }
+            // 최소 1.2초 녹음 후 1.5초간 조용하면 자동 종료
+            if (now - startTime > 1200 && now - lastSoundTime > 1500) {
+              mediaRecorder.stop();
+            }
+          }, 150);
+        } catch (e) {}
+
+        // 최대 6초 안전 종료
+        maxRecordTimer = setTimeout(function () {
+          if (isRecording && mediaRecorder) {
+            mediaRecorder.stop();
+          }
+        }, 6000);
+      } else {
+        aiStatus.textContent = '듣고 있습니다... 말씀 후 [말하기 완료]를 누르세요.';
+      }
     })
     .catch(function () {
-      aiStatus.textContent = '마이크 권한이 거부되었거나 지원되지 않습니다. 키보드 마이크를 이용하세요.';
+      aiStatus.textContent = '마이크 권한이 거부되었거나 지원되지 않습니다.';
+      if (onComplete) onComplete();
     });
+}
+
+aiVoiceBtn.onclick = function () {
+  if (isRecording && mediaRecorder) {
+    mediaRecorder.stop();
+    return;
+  }
+  if (wakeEnabled && wakeListening) {
+    pauseWakeForCommand(function () {
+      startCommandRecording(false, resumeWakeAfterCommand);
+    });
+  } else {
+    startCommandRecording(false, null);
+  }
 };
 
 // ==========================================
-// 7. 설정 모달 저장 및 불러오기
+// 7. '디오(DO)' 호출어 핸즈프리 대기 (TF.js CPU 전용)
+// ==========================================
+var WAKE_MODEL_TYPE = 'directional4w';
+var WAKE_MODEL_URL = './do-model.json';
+var WAKE_LABEL_NOISE = '_background_noise_';
+var WAKE_LABEL_DO = '디오(DO)';
+var WAKE_THRESHOLD = 0.55;
+
+var wakeEnabled = false;
+var wakeListening = false;
+var wakeHandling = false;
+var wakeBaseRec = null;
+var wakeTransferRec = null;
+var wakeDoIndex = -1;
+
+function updateWakeBtnUI() {
+  if (!aiWakeBtn) return;
+  if (wakeEnabled) {
+    aiWakeBtn.textContent = '🔴 디오 대기중';
+    aiWakeBtn.style.backgroundColor = '#16a34a';
+    aiWakeBtn.style.color = '#ffffff';
+  } else {
+    aiWakeBtn.textContent = '🎙️ 디오 대기';
+    aiWakeBtn.style.backgroundColor = '';
+    aiWakeBtn.style.color = '';
+  }
+}
+
+function loadWakeEngine(callback, onError) {
+  if (wakeTransferRec && wakeDoIndex >= 0) {
+    callback();
+    return;
+  }
+  if (typeof tf === 'undefined' || typeof speechCommands === 'undefined') {
+    onError('TensorFlow.js 스크립트가 없습니다. index.html을 확인하세요.');
+    return;
+  }
+
+  aiStatus.textContent = '디오 호출어 모델 불러오는 중... (CPU 모드)';
+
+  try {
+    if (typeof tf.removeBackend === 'function') {
+      tf.removeBackend('webgl');
+    }
+  } catch (e) {}
+
+  tf.setBackend('cpu').then(function () {
+    return tf.ready();
+  }).then(function () {
+    if (!wakeBaseRec) {
+      wakeBaseRec = speechCommands.create('BROWSER_FFT', WAKE_MODEL_TYPE);
+      return wakeBaseRec.ensureModelLoaded();
+    }
+  }).then(function () {
+    wakeTransferRec = wakeBaseRec.createTransfer('hub-do-wakeword');
+    return tf.loadLayersModel(WAKE_MODEL_URL);
+  }).then(function (loadedModel) {
+    wakeTransferRec.model = loadedModel;
+    wakeTransferRec.words = [WAKE_LABEL_NOISE, WAKE_LABEL_DO];
+    var labels = wakeTransferRec.wordLabels();
+    wakeDoIndex = -1;
+    for (var i = 0; i < labels.length; i++) {
+      if (labels[i] === WAKE_LABEL_DO) {
+        wakeDoIndex = i;
+        break;
+      }
+    }
+    if (wakeDoIndex < 0) {
+      onError('디오(DO) 라벨을 찾지 못했습니다.');
+      return;
+    }
+    callback();
+  }).catch(function (err) {
+    onError('호출어 모델 로드 실패: ' + (err && err.message ? err.message : err));
+  });
+}
+
+function startWakeListen() {
+  if (!wakeEnabled || !wakeTransferRec || wakeListening || wakeHandling || isRecording) return;
+
+  wakeTransferRec.listen(function (result) {
+    if (!wakeEnabled || wakeHandling || isRecording) return;
+    var score = result.scores[wakeDoIndex];
+    if (score >= WAKE_THRESHOLD) {
+      wakeHandling = true;
+      playTone(660, 120);
+      setTimeout(function () { playTone(880, 120); }, 130);
+      pauseWakeForCommand(function () {
+        startCommandRecording(true, resumeWakeAfterCommand);
+      });
+    }
+  }, {
+    includeSpectrogram: false,
+    invokeCallbackOnNoiseAndUnknown: false,
+    probabilityThreshold: WAKE_THRESHOLD,
+    overlapFactor: 0.55,
+    suppressionTimeMillis: 300
+  }).then(function () {
+    wakeListening = true;
+    aiStatus.textContent = "'디오(DO)' 대기 중... 편하게 불러주세요.";
+  }).catch(function (err) {
+    wakeEnabled = false;
+    updateWakeBtnUI();
+    aiStatus.textContent = '호출어 대기 시작 실패: ' + (err && err.message ? err.message : err);
+  });
+}
+
+function pauseWakeForCommand(done) {
+  if (wakeTransferRec && wakeListening) {
+    wakeTransferRec.stopListening().then(function () {
+      wakeListening = false;
+      done();
+    }).catch(function () {
+      wakeListening = false;
+      done();
+    });
+  } else {
+    done();
+  }
+}
+
+function resumeWakeAfterCommand() {
+  wakeHandling = false;
+  if (wakeEnabled) {
+    // AI 실행 메시지를 잠시 볼 수 있게 1.5초 뒤 호출어 대기 재개
+    setTimeout(function () {
+      if (wakeEnabled && !isRecording) {
+        startWakeListen();
+      }
+    }, 1500);
+  }
+}
+
+if (aiWakeBtn) {
+  aiWakeBtn.onclick = function () {
+    if (wakeEnabled) {
+      wakeEnabled = false;
+      wakeHandling = false;
+      updateWakeBtnUI();
+      if (wakeTransferRec && wakeListening) {
+        wakeTransferRec.stopListening();
+        wakeListening = false;
+      }
+      aiStatus.textContent = '디오 대기 모드가 꺼졌습니다.';
+      return;
+    }
+
+    wakeEnabled = true;
+    updateWakeBtnUI();
+    loadWakeEngine(function () {
+      startWakeListen();
+    }, function (msg) {
+      wakeEnabled = false;
+      updateWakeBtnUI();
+      aiStatus.textContent = msg;
+    });
+  };
+}
+
+// ==========================================
+// 8. 설정 모달 저장 및 불러오기
 // ==========================================
 var settingsModal = document.getElementById('settings-modal');
 
@@ -639,10 +881,10 @@ document.getElementById('save-settings').onclick = function () {
   setStorage('cfgBusKey', document.getElementById('cfg-bus-key').value.replace(/^\s+|\s+$/g, ''));
   setStorage('cfgCityCode', document.getElementById('cfg-city-code').value.replace(/^\s+|\s+$/g, ''));
   setStorage('cfgBusFilter', document.getElementById('cfg-bus-filter').value.replace(/^\s+|\s+$/g, ''));
-  setStorage('cfgStop1Name', document.getElementById('cfg-stop1-name').value.replace(/^\s+|\s+$/g, ''));
-  setStorage('cfgStop1Id', document.getElementById('cfg-stop1-id').value.replace(/^\s+|\s+$/g, ''));
-  setStorage('cfgStop2Name', document.getElementById('cfg-stop2-name').value.replace(/^\s+|\s+$/g, ''));
-  setStorage('cfgStop2Id', document.getElementById('cfg-stop2-id').value.replace(/^\s+|\s+$/g, ''));
+  setStorage('cfgStop1Name', document.getElementById('cfgStop1Name').value.replace(/^\s+|\s+$/g, ''));
+  setStorage('cfgStop1Id', document.getElementById('cfgStop1Id').value.replace(/^\s+|\s+$/g, ''));
+  setStorage('cfgStop2Name', document.getElementById('cfgStop2Name').value.replace(/^\s+|\s+$/g, ''));
+  setStorage('cfgStop2Id', document.getElementById('cfgStop2Id').value.replace(/^\s+|\s+$/g, ''));
 
   cachedGeminiModel = '';
   settingsModal.style.display = 'none';
@@ -651,5 +893,5 @@ document.getElementById('save-settings').onclick = function () {
 };
 
 if (getStorage('cfgGeminiKey', '')) {
-  aiStatus.textContent = 'Gemini AI 준비 완료 (음성 또는 텍스트로 명령하세요)';
+  aiStatus.textContent = 'Gemini AI 준비 완료 ([디오 대기]를 켜거나 버튼으로 명령하세요)';
 }
